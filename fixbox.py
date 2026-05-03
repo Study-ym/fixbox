@@ -74,11 +74,16 @@ _UNICODE_CHAR_MAP = {
 
 _HCHAR = {'ascii': '-', 'light': '─', 'heavy': '━', 'double': '═'}
 _VCHAR = {'ascii': '|', 'light': '│', 'heavy': '┃', 'double': '║'}
+_CJK_SHADOW = '\x00'  # sentinel for CJK second display column
 
 
 def _dw(ch):
     """Display width: 2 for CJK wide chars, 1 otherwise."""
     return 2 if unicodedata.east_asian_width(ch) in ('W', 'F') else 1
+
+
+def _is_cjk_shadow(ch):
+    return ch == _CJK_SHADOW
 
 
 def _is_h(ch):   return ch in HORIZONTAL
@@ -210,6 +215,9 @@ def _parse_to_grid(region_lines):
         for x, ch in cells:
             if x < max_width:
                 row[x] = ch
+                dw = _dw(ch)
+                if dw == 2 and x + 1 < max_width:
+                    row[x + 1] = _CJK_SHADOW
         grid.append(row)
     return grid, style, parsed_rows
 
@@ -314,14 +322,22 @@ def _fix_vertical(grid, col_map, style):
             if not has_v and gap <= 15:
                 top_cols = {c for c in range(len(grid[top])) if _is_c(grid[top][c])}
                 bottom_cols = {c for c in range(len(grid[bottom])) if _is_c(grid[bottom][c])}
-                if len(top_cols & bottom_cols) >= 2:
+                if len(top_cols) == len(bottom_cols) \
+                        and len(top_cols & bottom_cols) >= 2:
                     has_v = True
             if not has_v:
                 continue
             for r in range(top + 1, bottom):
                 row = grid[r]
                 if canonical_col < len(row) and row[canonical_col] in _TRANSPARENT:
-                    row[canonical_col] = _VCHAR.get(style, '|')
+                    nearby = range(max(0, canonical_col - 1),
+                                   min(len(row), canonical_col + 2))
+                    has_nearby_v = any(
+                        c != canonical_col and (_is_v(row[c]) or _is_c(row[c]))
+                        for c in nearby
+                    )
+                    if not has_nearby_v:
+                        row[canonical_col] = _VCHAR.get(style, '|')
 
 
 def _fix_corners(grid, style):
@@ -361,7 +377,10 @@ def _render(grid, style, parsed_rows):
                 x += _dw(orig_ch)
                 orig_idx += 1
             else:
-                out_chars.append(row[x] if x < len(row) and row[x] != ' ' else ' ')
+                if x < len(row) and row[x] != ' ' and not _is_cjk_shadow(row[x]):
+                    out_chars.append(row[x])
+                else:
+                    out_chars.append(' ')
                 x += 1
         result.append(''.join(out_chars).rstrip())
     return result
@@ -375,7 +394,21 @@ def _fix_region(region_lines):
     _fix_horizontal(grid, style)
     _fix_vertical(grid, col_map, style)
     _fix_corners(grid, style)
-    return _render(grid, style, parsed_rows)
+    result = _render(grid, style, parsed_rows)
+    # Safety net: if fix introduced dead-end corners, revert to original
+    if _introduced_dead_ends(region_lines, result):
+        return list(region_lines)
+    return result
+
+
+def _introduced_dead_ends(original, fixed):
+    DEAD_ENDS = frozenset('╴╶╵╷╸╺╹╻╞╡╥╨')
+    orig_text = '\n'.join(original)
+    fixed_text = '\n'.join(fixed)
+    for ch in DEAD_ENDS:
+        if ch in fixed_text and ch not in orig_text:
+            return True
+    return False
 
 
 # ============================================================================

@@ -68,10 +68,20 @@ def is_corner(ch: str) -> bool:
     return ch in CORNER
 
 
+# Sentinel placed at the second display column of CJK characters
+# to prevent the fixer from overwriting "shadow" positions.
+_CJK_SHADOW = '\x00'
+
+
 def display_width(ch: str) -> int:
     """Return the display width of a character (1 or 2 for CJK)."""
     ea = unicodedata.east_asian_width(ch)
     return 2 if ea in ('W', 'F') else 1
+
+
+def is_cjk_shadow(ch: str) -> bool:
+    """Check if a grid cell is a CJK shadow guard position."""
+    return ch == _CJK_SHADOW
 
 
 def detect_style(region: list[list[str]]) -> str:

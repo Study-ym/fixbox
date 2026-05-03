@@ -17,6 +17,7 @@ from .unicode_map import (
     HORIZONTAL, VERTICAL, CORNER,
     is_horizontal, is_vertical, is_corner, is_box_char,
     display_width, detect_style, select_corner,
+    _CJK_SHADOW, is_cjk_shadow,
 )
 from .tables import find_table_lines
 
@@ -96,12 +97,17 @@ def _parse_to_grid(region_lines):
     style = detect_style([all_chars])
 
     # Build uniform grid: every row has exactly max_width columns
+    # CJK characters occupy 2 display columns; fill the second column
+    # with a sentinel so the fixer won't overwrite it.
     grid = []
     for cells in parsed_rows:
         row = [' '] * max_width
         for x, ch in cells:
             if x < max_width:
                 row[x] = ch
+                dw = display_width(ch)
+                if dw == 2 and x + 1 < max_width:
+                    row[x + 1] = _CJK_SHADOW
         grid.append(row)
 
     return grid, style, parsed_rows
@@ -274,7 +280,10 @@ def _fix_vertical(grid, col_map, style):
                             if is_corner(grid[top][c])}
                 bottom_cols = {c for c in range(len(grid[bottom]))
                                if is_corner(grid[bottom][c])}
-                if len(top_cols & bottom_cols) >= 2:
+                # Require same corner count to avoid phantom connections
+                # when CJK characters shift the right edge of a content row.
+                if len(top_cols) == len(bottom_cols) \
+                        and len(top_cols & bottom_cols) >= 2:
                     has_v = True
 
             if not has_v:
@@ -284,7 +293,16 @@ def _fix_vertical(grid, col_map, style):
             for r in range(top + 1, bottom):
                 row = grid[r]
                 if canonical_col < len(row) and row[canonical_col] in _TRANSPARENT:
-                    row[canonical_col] = _v_char(style)
+                    # Don't fill if the row already has a vertical edge
+                    # at an adjacent column (within clustering threshold).
+                    nearby = range(max(0, canonical_col - 1),
+                                   min(len(row), canonical_col + 2))
+                    has_nearby_v = any(
+                        c != canonical_col and (is_vertical(row[c]) or is_corner(row[c]))
+                        for c in nearby
+                    )
+                    if not has_nearby_v:
+                        row[canonical_col] = _v_char(style)
 
 
 # ---------------------------------------------------------------------------
@@ -357,7 +375,7 @@ def _render(grid, style, parsed_rows, region_lines):
                 orig_idx += 1
             else:
                 # Gap between original positions: check for inserted box char
-                if x < len(row) and row[x] != ' ':
+                if x < len(row) and row[x] != ' ' and not is_cjk_shadow(row[x]):
                     out_chars.append(row[x])
                 else:
                     out_chars.append(' ')
@@ -386,7 +404,30 @@ def _fix_region(region_lines):
     _fix_vertical(grid, col_map, style)
     _fix_corners(grid, style)
 
-    return _render(grid, style, parsed_rows, region_lines)
+    result = _render(grid, style, parsed_rows, region_lines)
+
+    # Safety net: if the fix introduced dead-end corners (half-lines)
+    # that weren't in the input, the fix likely made things worse.
+    # Revert to original in that case.
+    if _introduced_dead_ends(region_lines, result):
+        return list(region_lines)
+
+    return result
+
+
+def _introduced_dead_ends(original, fixed):
+    """
+    Return True if the fix introduced dead-end corner characters
+    (╴ ╶ ╵ ╷ ╸ ╺ ╹ ╻ ╞ ╡ ╥ ╨) that weren't in the original.
+    These indicate orphaned connections and a failed fix.
+    """
+    DEAD_ENDS = frozenset('╴╶╵╷╸╺╹╻╞╡╥╨')
+    orig_text = '\n'.join(original)
+    fixed_text = '\n'.join(fixed)
+    for ch in DEAD_ENDS:
+        if ch in fixed_text and ch not in orig_text:
+            return True
+    return False
 
 
 # ---------------------------------------------------------------------------
