@@ -23,10 +23,11 @@ fixbox 自动检测并修复这些问题。
 
 ## 在 Claude Code 中安装
 
-在 Claude Code 中输入以下命令安装插件：
+在 Claude Code 中分两步操作：
 
 ```
-/plugin install git:https://github.com/user/fixbox.git
+/plugin marketplace add Study-ym/fixbox
+/plugin install fixbox@Study-ym/fixbox
 ```
 
 安装完成后，输入 `/fixbox` 即可使用。

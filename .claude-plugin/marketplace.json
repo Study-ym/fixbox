@@ -1,0 +1,16 @@
+{
+  "name": "fixbox",
+  "owner": {
+    "name": "Study-ym"
+  },
+  "metadata": {
+    "description": "Fix malformed ASCII and Unicode box-drawing diagrams produced by AI assistants"
+  },
+  "plugins": [
+    {
+      "name": "fixbox",
+      "source": "./",
+      "description": "Fix malformed ASCII and Unicode box-drawing diagrams. Supports ASCII (+-|) and Unicode (light, heavy, double) box characters."
+    }
+  ]
+}

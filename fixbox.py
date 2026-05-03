@@ -9,7 +9,7 @@ Usage:
     python3 fixbox.py --install-skill  install Claude Code skill
     curl -sSL <url>/fixbox.py | python3 -   run directly from GitHub
 
-GitHub: https://github.com/user/fixbox
+GitHub: https://github.com/Study-ym/fixbox
 """
 
 import argparse
@@ -398,7 +398,7 @@ corners.
 When the user asks to fix a box diagram, pipe the text through fixbox:
 
 ```bash
-python3 <(curl -sSL https://raw.githubusercontent.com/user/fixbox/main/fixbox.py) << 'FIXBOX_INPUT'
+python3 <(curl -sSL https://raw.githubusercontent.com/Study-ym/fixbox/main/fixbox.py) << 'FIXBOX_INPUT'
 <the text containing box diagrams to fix>
 FIXBOX_INPUT
 ```

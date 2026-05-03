@@ -23,7 +23,7 @@ FIXBOX_INPUT
 If fixbox.py is NOT available locally, download and run from GitHub:
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/user/fixbox/main/fixbox.py | python3 - << 'FIXBOX_INPUT'
+curl -sSL https://raw.githubusercontent.com/Study-ym/fixbox/main/fixbox.py | python3 - << 'FIXBOX_INPUT'
 <the text containing box diagrams to fix>
 FIXBOX_INPUT
 ```

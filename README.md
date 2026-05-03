@@ -23,10 +23,11 @@ Before:                          After:
 
 ## Install in Claude Code
 
-Type this in Claude Code to install the plugin:
+Two steps in Claude Code:
 
 ```
-/plugin install git:https://github.com/user/fixbox.git
+/plugin marketplace add Study-ym/fixbox
+/plugin install fixbox@Study-ym/fixbox
 ```
 
 After installation, type `/fixbox` to repair box diagrams anytime.
