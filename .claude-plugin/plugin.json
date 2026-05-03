@@ -1,0 +1,12 @@
+{
+  "name": "fixbox",
+  "version": "0.1.0",
+  "description": "Fix malformed ASCII and Unicode box-drawing diagrams produced by AI assistants",
+  "author": {
+    "name": "fixbox",
+    "url": "https://github.com/user/fixbox"
+  },
+  "repository": "https://github.com/user/fixbox",
+  "license": "MIT",
+  "keywords": ["diagram", "ascii-art", "box-drawing", "unicode", "formatter"]
+}
